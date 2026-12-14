@@ -46,6 +46,7 @@ services:
       - spark_data:/opt/spark/work
       - ./spark:/opt/spark/apps
       - ./checkpoints:/opt/spark/checkpoints
+      - ./data:/opt/spark/data
       - spark_ivy:/tmp/.ivy2
     restart: unless-stopped
 
@@ -64,6 +65,8 @@ services:
       - "8081:8081"
     volumes:
       - spark_data:/opt/spark/work
+      - ./data:/opt/spark/data
+      - ./checkpoints:/opt/spark/checkpoints
     restart: unless-stopped
 
   mongodb:
