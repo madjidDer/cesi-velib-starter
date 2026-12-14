@@ -2,7 +2,14 @@ import os
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
+
 from schemas import STATION_SCHEMA
+from transformations import clean_stations
+
+from station_information import (
+    load_station_information,
+    enrich_stations
+)
 
 
 KAFKA_SERVER = os.getenv(
@@ -17,7 +24,7 @@ KAFKA_TOPIC = os.getenv(
 
 CHECKPOINT_PATH = os.getenv(
     "CHECKPOINT_PATH",
-    "/opt/spark/checkpoints/console"
+    "/opt/spark/checkpoints/enriched"
 )
 
 
@@ -95,13 +102,32 @@ def display_stream(stations_df):
 def main():
     spark = create_spark_session()
 
+    # Lecture des informations descriptives
+    information_df = load_station_information(spark)
+
+    print("Informations descriptives des stations :")
+    information_df.show(5, truncate=False)
+
+    # Lecture du flux Kafka
     kafka_df = read_kafka_stream(spark)
 
+    # Conversion JSON vers DataFrame
     stations_df = parse_messages(kafka_df)
 
-    stations_df.printSchema()
+    # Nettoyage des données
+    cleaned_df = clean_stations(stations_df)
 
-    query = display_stream(stations_df)
+    # Enrichissement des données
+    enriched_df = enrich_stations(
+        cleaned_df,
+        information_df
+    )
+
+    # Affichage du schéma final
+    enriched_df.printSchema()
+
+    # Démarrage du traitement continu
+    query = display_stream(enriched_df)
 
     query.awaitTermination()
 
