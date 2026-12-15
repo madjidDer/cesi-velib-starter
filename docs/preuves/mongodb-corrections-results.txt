@@ -1,7 +1,0 @@
-{
-  stations: 1525,
-  history: 301950,
-  aggregations: 51850,
-  capacity_anomalies: 10,
-  invalid_occupancy: 0
-}

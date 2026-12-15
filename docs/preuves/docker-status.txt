@@ -1,5 +1,0 @@
-NAME                IMAGE                COMMAND                  SERVICE        CREATED          STATUS                    PORTS
-cesi-kafka          apache/kafka:3.9.1   "/__cacert_entrypoin…"   kafka          27 minutes ago   Up 27 minutes (healthy)   0.0.0.0:9092->9092/tcp, [::]:9092->9092/tcp
-cesi-mongodb        mongo:7.0.17         "docker-entrypoint.s…"   mongodb        27 minutes ago   Up 27 minutes             0.0.0.0:27017->27017/tcp, [::]:27017->27017/tcp
-cesi-spark-master   apache/spark:3.5.6   "/opt/entrypoint.sh …"   spark-master   27 minutes ago   Up 27 minutes             0.0.0.0:7077->7077/tcp, [::]:7077->7077/tcp, 0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
-cesi-spark-worker   apache/spark:3.5.6   "/opt/entrypoint.sh …"   spark-worker   27 minutes ago   Up 27 minutes             0.0.0.0:8081->8081/tcp, [::]:8081->8081/tcp
