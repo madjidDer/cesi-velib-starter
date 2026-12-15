@@ -1,6 +1,8 @@
 import os
 
+from pymongo import MongoClient, UpdateOne
 from pyspark.sql import functions as F
+from pyspark.sql.window import Window
 
 
 MONGO_URI = os.getenv(
@@ -47,9 +49,67 @@ def save_aggregations(batch_df, batch_id):
     print(f"Batch {batch_id} : agrégations enregistrées")
 
 
-def save_stations(batch_df, batch_id):
-    from pyspark.sql.window import Window
+def latest_station_operation(document):
+    return UpdateOne(
+        {"_id": document["_id"]},
+        [
+            {
+                "$replaceWith": {
+                    "$cond": [
+                        {
+                            "$or": [
+                                {
+                                    "$eq": [
+                                        {"$type": "$collected_at"},
+                                        "missing"
+                                    ]
+                                },
+                                {
+                                    "$lte": [
+                                        "$collected_at",
+                                        {"$literal": document["collected_at"]}
+                                    ]
+                                }
+                            ]
+                        },
+                        {"$literal": document},
+                        "$$ROOT"
+                    ]
+                }
+            }
+        ],
+        upsert=True
+    )
 
+
+def save_current_stations(df):
+    with MongoClient(MONGO_URI) as client:
+        collection = client[MONGO_DATABASE]["stations_current"]
+
+        operations = []
+
+        for row in df.toLocalIterator():
+            document = row.asDict(recursive=True)
+
+            operations.append(
+                latest_station_operation(document)
+            )
+
+            if len(operations) >= 500:
+                collection.bulk_write(
+                    operations,
+                    ordered=True
+                )
+                operations.clear()
+
+        if operations:
+            collection.bulk_write(
+                operations,
+                ordered=True
+            )
+
+
+def save_stations(batch_df, batch_id):
     batch_df.persist()
 
     try:
@@ -85,10 +145,7 @@ def save_stations(batch_df, batch_id):
             .withColumn("_id", F.col("station_id"))
         )
 
-        write_to_mongodb(
-            current_df,
-            "stations_current"
-        )
+        save_current_stations(current_df)
 
         print(f"Batch {batch_id} : stations enregistrées")
 
