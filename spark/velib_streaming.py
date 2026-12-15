@@ -11,6 +11,7 @@ from station_information import (
     enrich_stations
 )
 
+from indicators import calculate_indicators
 
 KAFKA_SERVER = os.getenv(
     "SPARK_KAFKA_BOOTSTRAP_SERVERS",
@@ -24,7 +25,7 @@ KAFKA_TOPIC = os.getenv(
 
 CHECKPOINT_PATH = os.getenv(
     "CHECKPOINT_PATH",
-    "/opt/spark/checkpoints/enriched"
+    "/opt/spark/checkpoints/indicators"
 )
 
 
@@ -49,6 +50,7 @@ def read_kafka_stream(spark):
         .option("kafka.bootstrap.servers", KAFKA_SERVER)
         .option("subscribe", KAFKA_TOPIC)
         .option("startingOffsets", "earliest")
+        .option("maxOffsetsPerTrigger", 10000)
         .load()
     )
 
@@ -123,11 +125,14 @@ def main():
         information_df
     )
 
+    # Calcul des indicateurs analytiques
+    indicators_df = calculate_indicators(enriched_df)
+
     # Affichage du schéma final
-    enriched_df.printSchema()
+    indicators_df.printSchema()
 
     # Démarrage du traitement continu
-    query = display_stream(enriched_df)
+    query = display_stream(indicators_df)   
 
     query.awaitTermination()
 
