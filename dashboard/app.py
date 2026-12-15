@@ -63,6 +63,36 @@ def dashboard():
     # INDICATEURS GLOBAUX
     # ==========================================
 
+
+    if "last_reported_at" in df:
+        reported = pd.to_datetime(
+            df["last_reported_at"],
+            utc=True,
+            errors="coerce"
+        )
+
+        source_age = (
+            pd.Timestamp.now(tz="UTC") - reported
+        ).dt.total_seconds() / 60
+
+        st.caption(
+            f"Ancienneté médiane des données API : "
+            f"{source_age.median():.1f} minutes"
+        )
+
+    anomalies = df["occupancy_rate"].gt(100)
+
+    if "capacity_anomaly" in df:
+        anomalies = anomalies | df["capacity_anomaly"].eq(True)
+
+    if anomalies.any():
+        st.warning(
+            f"{int(anomalies.sum())} stations présentent "
+            "une capacité déclarée incohérente."
+        )
+
+        df.loc[anomalies, "occupancy_rate"] = float("nan")
+
     st.header("Vue globale du réseau")
 
     c1, c2, c3, c4, c5, c6 = st.columns(6)
@@ -291,9 +321,9 @@ def dashboard():
         st.subheader("10 stations les plus saturées")
 
         st.dataframe(
-            operational.nlargest(
+            operational.nsmallest(
                 10,
-                "occupancy_rate"
+                "available_docks"
             )[columns],
             hide_index=True,
             width="stretch"
