@@ -1,0 +1,11 @@
+test_first_insert (__main__.TestMongoDB) ... ok
+test_newer_observation_accepted (__main__.TestMongoDB) ... ok
+test_older_observation_rejected (__main__.TestMongoDB) ... ok
+test_repeated_write_is_idempotent (__main__.TestMongoDB) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.045s
+
+OK
+26/12/15 13:01:44 INFO ShutdownHookManager: Shutdown hook called
+26/12/15 13:01:44 INFO ShutdownHookManager: Deleting directory /tmp/spark-c754916e-750e-49ec-a2f2-5253075e15e3
