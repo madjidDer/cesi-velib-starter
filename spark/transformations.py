@@ -1,10 +1,10 @@
 from pyspark.sql import functions as F
 
 
-def clean_stations(df):
+def clean_stations(df, deduplicate=True):
     """Nettoie et valide les observations des stations."""
 
-    return (
+    cleaned_df = (
         df
 
         # Vérification des champs obligatoires
@@ -54,8 +54,12 @@ def clean_stations(df):
                 F.col("is_returning")
             )
         )
-
-        # Gestion des doublons
-        .withWatermark("collected_at", "10 minutes")
-        .dropDuplicates(["station_id", "collected_at"])
     )
+    if deduplicate:
+        return (
+            cleaned_df
+            .withWatermark("collected_at", "10 minutes")
+            .dropDuplicates(["station_id", "collected_at"])
+        )
+
+    return cleaned_df

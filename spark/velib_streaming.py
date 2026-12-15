@@ -5,7 +5,7 @@ from pyspark.sql import functions as F
 
 from schemas import STATION_SCHEMA
 from transformations import clean_stations
-
+from aggregations import aggregate_stations
 from station_information import (
     load_station_information,
     enrich_stations
@@ -25,7 +25,7 @@ KAFKA_TOPIC = os.getenv(
 
 CHECKPOINT_PATH = os.getenv(
     "CHECKPOINT_PATH",
-    "/opt/spark/checkpoints/indicators"
+    "/opt/spark/checkpoints/aggregations"
 )
 
 
@@ -90,9 +90,9 @@ def parse_messages(kafka_df):
 def display_stream(stations_df):
     return (
         stations_df.writeStream
-        .queryName("velib_console")
+        .queryName("velib_aggregations")
         .format("console")
-        .outputMode("append")
+        .outputMode("update")
         .option("truncate", "false")
         .option("numRows", 10)
         .option("checkpointLocation", CHECKPOINT_PATH)
@@ -104,35 +104,29 @@ def display_stream(stations_df):
 def main():
     spark = create_spark_session()
 
-    # Lecture des informations descriptives
     information_df = load_station_information(spark)
 
-    print("Informations descriptives des stations :")
-    information_df.show(5, truncate=False)
-
-    # Lecture du flux Kafka
     kafka_df = read_kafka_stream(spark)
 
-    # Conversion JSON vers DataFrame
     stations_df = parse_messages(kafka_df)
 
-    # Nettoyage des données
-    cleaned_df = clean_stations(stations_df)
+    cleaned_df = clean_stations(
+        stations_df,
+        deduplicate=False
+    )
 
-    # Enrichissement des données
     enriched_df = enrich_stations(
         cleaned_df,
         information_df
     )
 
-    # Calcul des indicateurs analytiques
     indicators_df = calculate_indicators(enriched_df)
 
-    # Affichage du schéma final
-    indicators_df.printSchema()
+    aggregated_df = aggregate_stations(indicators_df)
 
-    # Démarrage du traitement continu
-    query = display_stream(indicators_df)   
+    aggregated_df.printSchema()
+
+    query = display_stream(aggregated_df)
 
     query.awaitTermination()
 
