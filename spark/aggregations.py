@@ -4,7 +4,7 @@ from pyspark.sql import functions as F
 def aggregate_stations(df):
     return (
         df
-        .withWatermark("collected_at", "10 minutes")
+
         .groupBy(
             F.window("collected_at", "5 minutes"),
             F.col("station_id")

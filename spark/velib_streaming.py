@@ -123,11 +123,11 @@ def stream_aggregations_to_mongodb(df):
     return (
         df.writeStream
         .queryName("velib_mongodb_aggregations")
-        .outputMode("update")
+        .outputMode("append")
         .foreachBatch(save_aggregations)
         .option(
             "checkpointLocation",
-            "/opt/spark/checkpoints/mongodb_aggregations"
+            "/opt/spark/checkpoints/mongodb_aggregations_v2"
         )
         .trigger(processingTime="30 seconds")
         .start()
@@ -157,7 +157,7 @@ def main():
 
     aggregation_source = clean_stations(
         stations_df,
-        deduplicate=False
+        deduplicate=True
     )
 
     aggregation_source = enrich_stations(
