@@ -1,0 +1,9 @@
+Batch 0 : agrégations enregistrées
+Batch 1 : agrégations enregistrées
+Batch 228 : stations enregistrées
+Batch 229 : stations enregistrées
+Batch 2 : agrégations enregistrées
+Batch 3 : agrégations enregistrées
+Batch 230 : stations enregistrées
+Batch 231 : stations enregistrées
+Batch 4 : agrégations enregistrées
