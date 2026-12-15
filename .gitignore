@@ -3,19 +3,23 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+.pytest_cache/
+
+# Configuration locale
 .env
 
-# Local data and logs
-*.log
+# Donnees et etat du pipeline
 data/
+checkpoints/
+checkpoints_backup_*/
+logs/
+.runtime/
+*.log
 
 # IDE
 .vscode/
 .idea/
 
-.env
-.venv/
-__pycache__/
-*.pyc
-checkpoints/
-checkpoints_backup_*/
+# Systeme
+.DS_Store
+Thumbs.db
