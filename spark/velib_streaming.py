@@ -10,7 +10,10 @@ from station_information import (
     load_station_information,
     enrich_stations
 )
-
+from mongodb_sink import (
+    save_stations,
+    save_aggregations
+)
 from indicators import calculate_indicators
 
 KAFKA_SERVER = os.getenv(
@@ -101,6 +104,36 @@ def display_stream(stations_df):
     )
 
 
+def stream_stations_to_mongodb(df):
+    return (
+        df.writeStream
+        .queryName("velib_mongodb_stations")
+        .outputMode("append")
+        .foreachBatch(save_stations)
+        .option(
+            "checkpointLocation",
+            "/opt/spark/checkpoints/mongodb_stations"
+        )
+        .trigger(processingTime="30 seconds")
+        .start()
+    )
+
+
+def stream_aggregations_to_mongodb(df):
+    return (
+        df.writeStream
+        .queryName("velib_mongodb_aggregations")
+        .outputMode("update")
+        .foreachBatch(save_aggregations)
+        .option(
+            "checkpointLocation",
+            "/opt/spark/checkpoints/mongodb_aggregations"
+        )
+        .trigger(processingTime="30 seconds")
+        .start()
+    )
+
+
 def main():
     spark = create_spark_session()
 
@@ -112,7 +145,7 @@ def main():
 
     cleaned_df = clean_stations(
         stations_df,
-        deduplicate=False
+        deduplicate=True
     )
 
     enriched_df = enrich_stations(
@@ -122,13 +155,29 @@ def main():
 
     indicators_df = calculate_indicators(enriched_df)
 
-    aggregated_df = aggregate_stations(indicators_df)
+    aggregation_source = clean_stations(
+        stations_df,
+        deduplicate=False
+    )
 
-    aggregated_df.printSchema()
+    aggregation_source = enrich_stations(
+        aggregation_source,
+        information_df
+    )
 
-    query = display_stream(aggregated_df)
+    aggregation_source = calculate_indicators(
+        aggregation_source
+    )
 
-    query.awaitTermination()
+    aggregated_df = aggregate_stations(
+        aggregation_source
+    )
+
+    stream_stations_to_mongodb(indicators_df)
+
+    stream_aggregations_to_mongodb(aggregated_df)
+
+    spark.streams.awaitAnyTermination()
 
 
 if __name__ == "__main__":
