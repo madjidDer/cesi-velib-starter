@@ -23,3 +23,6 @@ logs/
 # Systeme
 .DS_Store
 Thumbs.db
+
+# Anciennes preuves academiques locales
+docs/
